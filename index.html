@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Wizard's Word Forge: Epic Marathon</title>
+    
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Load React -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Load Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            background-color: #0f172a;
+            background-image: radial-gradient(circle at 50% 0%, #312e81 0%, #020617 80%);
+            color: white;
+            font-family: 'Nunito', 'Segoe UI', sans-serif;
+            margin: 0;
+            min-height: 100vh;
+        }
+        .glow-text {
+            text-shadow: 0 0 20px rgba(167, 139, 250, 0.8);
+        }
+        .chest-bounce {
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-20px) scale(1.05); }
+        }
+        .magic-reveal {
+            animation: reveal 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes reveal {
+            0% { transform: scale(0.3); opacity: 0; filter: blur(10px); }
+            100% { transform: scale(1); opacity: 1; filter: blur(0); }
+        }
+        .star-bg {
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #eee, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 40px 70px, #fff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 50px 160px, #ddd, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 90px 40px, #fff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 130px 80px, #fff, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 200px 200px;
+        }
+    </style>
+</head>
+<body class="star-bg">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Custom Hook for Auto-Saving Progress to Browser LocalStorage
+        function useStickyState(defaultValue, key) {
+            const [value, setValue] = useState(() => {
+                const stickyValue = window.localStorage.getItem(key);
+                return stickyValue !== null ? JSON.parse(stickyValue) : defaultValue;
+            });
+            useEffect(() => {
+                window.localStorage.setItem(key, JSON.stringify(value));
+            }, [key, value]);
+            return [value, setValue];
+        }
+
+        // --- 20 EPIC VOCABULARY REWARDS ---
+        const RARE_WORDS = [
+            { word: "Luminous", meaning: "Glowing with bright light; shining in the dark.", example: "The wizard's staff was luminous in the dark cave.", icon: "🌟" },
+            { word: "Colossal", meaning: "Extremely large or gigantic.", example: "A colossal dragon blocked the entrance to the castle.", icon: "🐉" },
+            { word: "Baffle", meaning: "To completely confuse someone.", example: "The tricky riddle will baffle even the smartest detective.", icon: "🤔" },
+            { word: "Peculiar", meaning: "Strange, unusual, or slightly odd.", example: "The bubbling potion gave off a peculiar smell of old socks.", icon: "🧪" },
+            { word: "Courageous", meaning: "Very brave; showing no fear in danger.", example: "The courageous knight stepped forward to fight the beast.", icon: "🛡️" },
+            { word: "Spectacular", meaning: "Amazing, beautiful, and wonderful to look at.", example: "The fireworks display over the magic school was spectacular.", icon: "🎆" },
+            { word: "Perilous", meaning: "Full of danger or risk.", example: "The journey across the broken bridge was incredibly perilous.", icon: "⚠️" },
+            { word: "Inquisitive", meaning: "Curious and asking a lot of questions.", example: "The inquisitive student always asked the teacher 'Why?'.", icon: "🕵️" },
+            { word: "Magnificent", meaning: "Impressively beautiful, grand, or excellent.", example: "The king lived in a magnificent palace made of gold.", icon: "🏰" },
+            { word: "Boisterous", meaning: "Noisy, energetic, and cheerful.", example: "The boisterous children played loudly in the courtyard.", icon: "🎪" },
+            { word: "Valiant", meaning: "Possessing or showing courage or determination.", example: "The valiant hero saved the village from the trolls.", icon: "⚔️" },
+            { word: "Eccentric", meaning: "A person with slightly strange or weird behavior.", example: "The eccentric wizard wore his hat inside out.", icon: "🤪" },
+            { word: "Flawless", meaning: "Without any mistakes, marks, or imperfections; perfect.", example: "Viraj got a flawless score on his grammar test!", icon: "💎" },
+            { word: "Gloomy", meaning: "Dark, sad, or depressing.", example: "The haunted forest was dark and gloomy.", icon: "🌧️" },
+            { word: "Hilarious", meaning: "Extremely funny.", example: "The jester told a hilarious joke that made the queen cry with laughter.", icon: "😂" },
+            { word: "Jubilant", meaning: "Feeling or showing great happiness and triumph.", example: "The crowd was jubilant when their team won the World Cup.", icon: "🙌" },
+            { word: "Menacing", meaning: "Suggesting the presence of danger; threatening.", example: "The wolf gave a menacing growl from the shadows.", icon: "🐺" },
+            { word: "Radiant", meaning: "Sending out light; shining or glowing brightly.", example: "The princess gave a radiant smile.", icon: "✨" },
+            { word: "Serene", meaning: "Calm, peaceful, and untroubled.", example: "The lake was perfectly serene early in the morning.", icon: "🌅" },
+            { word: "Vanquish", meaning: "To defeat thoroughly in a battle or contest.", example: "The hero must vanquish the shadows to bring back the light.", icon: "🗡️" }
+        ];
+
+        // --- 100+ EPIC GRAMMAR CHALLENGES ---
+        const CATEGORIES = [
+            {
+                id: "nouns",
+                title: "Nouns, Plurals & Pronouns",
+                icon: "🧙‍♂️",
+                theme: "bg-fuchsia-900",
+                border: "border-fuchsia-500",
+                questions: [
+                    { q: "Which word is a Pronoun (a noun-swapper)?", options: ["Shark", "He", "Quickly"], correct: 1 },
+                    { q: "What is the tricky plural of 'mouse'?", options: ["Mouses", "Meese", "Mice"], correct: 2 },
+                    { q: "Choose the expanded noun phrase:", options: ["The monster", "The scary, green monster", "Very scary"], correct: 1 },
+                    { q: "What is the tricky plural of 'child'?", options: ["Childs", "Childrens", "Children"], correct: 2 },
+                    { q: "Which of these is NOT a pronoun?", options: ["They", "Us", "Castle"], correct: 2 },
+                    { q: "What is the tricky plural of 'goose'?", options: ["Gooses", "Geese", "Geeses"], correct: 1 },
+                    { q: "Which sentence uses an expanded noun phrase?", options: ["I saw a dog.", "I saw a giant, fluffy dog.", "The dog barked."], correct: 1 },
+                    { q: "What is the tricky plural of 'tooth'?", options: ["Tooths", "Teeth", "Teeths"], correct: 1 },
+                    { q: "Swap the noun: 'The wizard cast a spell.' -> '___ cast a spell.'", options: ["He", "They", "It"], correct: 0 },
+                    { q: "What is the tricky plural of 'foot'?", options: ["Foots", "Feet", "Feets"], correct: 1 },
+                    { q: "Identify the noun: The brave hero fought the dragon.", options: ["Brave", "Fought", "Dragon"], correct: 2 },
+                    { q: "Which word is a Pronoun?", options: ["We", "Wand", "Walked"], correct: 0 },
+                    { q: "What is the tricky plural of 'leaf'?", options: ["Leafs", "Leaves", "Leavs"], correct: 1 },
+                    { q: "Choose the expanded noun phrase:", options: ["The shiny, golden crown", "The crown", "Shining brightly"], correct: 0 },
+                    { q: "Swap the noun: 'The potions exploded.' -> '___ exploded.'", options: ["It", "They", "Them"], correct: 1 },
+                    { q: "What is the tricky plural of 'wolf'?", options: ["Wolfs", "Wolves", "Wolvies"], correct: 1 },
+                    { q: "Identify the noun: The magic spell worked perfectly.", options: ["Magic", "Spell", "Perfectly"], correct: 1 },
+                    { q: "Which word is a Pronoun?", options: ["She", "Shout", "Ship"], correct: 0 },
+                    { q: "What is the tricky plural of 'half'?", options: ["Halfs", "Halves", "Haves"], correct: 1 },
+                    { q: "Choose the best expanded noun phrase:", options: ["An old book", "An ancient, dusty spellbook", "A book"], correct: 1 },
+                    { q: "Swap the nouns: 'Viraj and Vedang played a game.' -> '___ played a game.'", options: ["He", "We", "They"], correct: 2 },
+                    { q: "Which sentence has NO pronouns?", options: ["I am hungry.", "The wizard is tall.", "She is flying."], correct: 1 },
+                    { q: "Identify all the nouns: The king sat on his throne.", options: ["King, Throne", "Sat, On", "His, The"], correct: 0 },
+                    { q: "What is the tricky plural of 'man'?", options: ["Mans", "Men", "Mens"], correct: 1 },
+                    { q: "What is the tricky plural of 'woman'?", options: ["Womans", "Women", "Womens"], correct: 1 }
+                ]
+            },
+            {
+                id: "verbs",
+                title: "Verbs & Time Travel (Tenses)",
+                icon: "⏳",
+                theme: "bg-blue-900",
+                border: "border-blue-500",
+                questions: [
+                    { q: "What is the past tense of 'run'?", options: ["Runned", "Ran", "Running"], correct: 1 },
+                    { q: "Present Perfect Tense: I ___ fixed the rocket.", options: ["have", "has", "am"], correct: 0 },
+                    { q: "Which sentence is a Command (Bossy verb)?", options: ["I have a wand.", "Did you see that?", "Sit down right now."], correct: 2 },
+                    { q: "What is the past tense of 'see'?", options: ["Seed", "Saw", "Seen"], correct: 1 },
+                    { q: "Which magic helper word do we use with 'He', 'She', or 'It' in Present Perfect?", options: ["Have", "Has", "Had"], correct: 1 },
+                    { q: "Identify the verb: The dragon flew over the mountain.", options: ["Dragon", "Flew", "Mountain"], correct: 1 },
+                    { q: "What is the past tense of 'eat'?", options: ["Eated", "Ate", "Eaten"], correct: 1 },
+                    { q: "Present Perfect Tense: She ___ discovered a new planet.", options: ["have", "has", "is"], correct: 1 },
+                    { q: "Which sentence is a Command?", options: ["Mix the potion carefully.", "The potion is blue.", "Are you mixing it?"], correct: 0 },
+                    { q: "What is the past tense of 'go'?", options: ["Goed", "Went", "Gone"], correct: 1 },
+                    { q: "Identify the verb: Viraj quickly answered the question.", options: ["Viraj", "Quickly", "Answered"], correct: 2 },
+                    { q: "Present Perfect Tense: We ___ completed the mission.", options: ["have", "has", "had"], correct: 0 },
+                    { q: "What is the past tense of 'catch'?", options: ["Catched", "Caught", "Cot"], correct: 1 },
+                    { q: "Which of these is a Bossy Verb (Imperative)?", options: ["Stop", "Stopping", "Stopped"], correct: 0 },
+                    { q: "What is the past tense of 'fly'?", options: ["Flyed", "Flew", "Flown"], correct: 1 },
+                    { q: "Present Perfect Tense: The alien ___ crashed the ship.", options: ["have", "has", "crashing"], correct: 1 },
+                    { q: "Identify the verb: The magic broom swept the floor.", options: ["Magic", "Broom", "Swept"], correct: 2 },
+                    { q: "What is the past tense of 'hide'?", options: ["Hided", "Hid", "Hidden"], correct: 1 },
+                    { q: "Which sentence is written in the Past Tense?", options: ["I am jumping.", "I jump.", "I jumped."], correct: 2 },
+                    { q: "Present Perfect Tense: They ___ found the lost city.", options: ["have", "has", "are"], correct: 0 },
+                    { q: "What is the past tense of 'bring'?", options: ["Bringed", "Brought", "Brang"], correct: 1 },
+                    { q: "Identify the bossy verb: Open the chest immediately!", options: ["Chest", "Open", "Immediately"], correct: 1 },
+                    { q: "What is the past tense of 'buy'?", options: ["Buyed", "Bought", "Brought"], correct: 1 },
+                    { q: "Present Perfect Tense: It ___ stopped raining.", options: ["have", "has", "was"], correct: 1 },
+                    { q: "Which word is the verb? The shiny star glowed.", options: ["Shiny", "Star", "Glowed"], correct: 2 }
+                ]
+            },
+            {
+                id: "adjectives",
+                title: "Adjectives & Adverbs",
+                icon: "✨",
+                theme: "bg-pink-900",
+                border: "border-pink-500",
+                questions: [
+                    { q: "Identify the Adverb (HOW it happened): The tiger roared fiercely.", options: ["The", "Tiger", "Fiercely"], correct: 2 },
+                    { q: "Comparing TWO things: Mars is ___ than Earth.", options: ["small", "smaller", "smallest"], correct: 1 },
+                    { q: "Comparing THREE OR MORE: Jupiter is the ___ planet.", options: ["big", "bigger", "biggest"], correct: 2 },
+                    { q: "Move to the front: 'The shark attacked suddenly.'", options: ["Suddenly, the shark attacked.", "The suddenly shark attacked.", "Attacked suddenly the shark."], correct: 0 },
+                    { q: "Identify the Adjective: The courageous knight won.", options: ["Courageous", "Knight", "Won"], correct: 0 },
+                    { q: "Which comparative is correct?", options: ["More faster", "Faster", "Fastest"], correct: 1 },
+                    { q: "Identify the Adverb (WHEN it happened): We are leaving tomorrow.", options: ["We", "Leaving", "Tomorrow"], correct: 2 },
+                    { q: "Which superlative is correct? This is the ___ pizza ever!", options: ["best", "better", "gooder"], correct: 0 },
+                    { q: "Move to the front: 'The diver swam bravely.'", options: ["Bravely, the diver swam.", "Swam bravely the diver.", "The bravely diver swam."], correct: 0 },
+                    { q: "Identify the Adjective: The dark cave was scary.", options: ["Dark", "Cave", "Was"], correct: 0 },
+                    { q: "Comparing TWO things: A cheetah is ___ than a lion.", options: ["fast", "faster", "fastest"], correct: 1 },
+                    { q: "Identify the Adverb (WHERE it happened): The treasure is buried outside.", options: ["Treasure", "Buried", "Outside"], correct: 2 },
+                    { q: "Which comparative is correct? My cold is ___ today.", options: ["badder", "worse", "worst"], correct: 1 },
+                    { q: "Identify the Fronted Adverbial: Deep in the ocean, a submarine swam.", options: ["A submarine", "Deep in the ocean,", "Swam"], correct: 1 },
+                    { q: "Identify the Adjective: I found a peculiar rock.", options: ["Found", "Peculiar", "Rock"], correct: 1 },
+                    { q: "Comparing THREE things: That is the ___ joke I have ever heard!", options: ["funnier", "funniest", "most funny"], correct: 1 },
+                    { q: "Identify the Adverb (HOW): The owl flew silently.", options: ["Owl", "Flew", "Silently"], correct: 2 },
+                    { q: "Which sentence uses a Fronted Adverbial correctly?", options: ["Quickly he ran.", "Quickly, he ran.", "He ran, quickly."], correct: 1 },
+                    { q: "Identify the Adjective: The luminous star guided us.", options: ["Luminous", "Star", "Guided"], correct: 0 },
+                    { q: "Comparing TWO things: This math problem is ___ than the last one.", options: ["hard", "harder", "hardest"], correct: 1 },
+                    { q: "Identify the Adverb (WHEN): I will finish my homework later.", options: ["Finish", "Homework", "Later"], correct: 2 },
+                    { q: "Which superlative is correct? He is the ___ runner in the school.", options: ["quick", "quicker", "quickest"], correct: 2 },
+                    { q: "Identify the Fronted Adverbial: Later that day, we found the gold.", options: ["Later that day,", "We found", "The gold"], correct: 0 },
+                    { q: "Identify the Adjective: The boisterous crowd cheered.", options: ["Boisterous", "Crowd", "Cheered"], correct: 0 },
+                    { q: "Comparing TWO things: A wizard is ___ than a goblin.", options: ["smart", "smarter", "smartest"], correct: 1 }
+                ]
+            },
+            {
+                id: "glue",
+                title: "The Magic Glue (Conjunctions)",
+                icon: "🔗",
+                theme: "bg-emerald-900",
+                border: "border-emerald-500",
+                questions: [
+                    { q: "Identify the Preposition (WHERE): The cat is under the table.", options: ["Cat", "Under", "Table"], correct: 1 },
+                    { q: "Which time glue word shows two things happening AT THE SAME TIME?", options: ["Before", "While", "After"], correct: 1 },
+                    { q: "Which of these is an 'I SAW A WABUB' magic word?", options: ["Because", "And", "Or"], correct: 0 },
+                    { q: "What does the prefix 'auto-' mean (like in autopilot)?", options: ["Against", "Above", "By itself"], correct: 2 },
+                    { q: "Identify the Preposition: The bird flew over the house.", options: ["Bird", "Flew", "Over"], correct: 2 },
+                    { q: "Choose the best time glue: I wash my hands ___ I eat dinner.", options: ["after", "before", "while"], correct: 1 },
+                    { q: "Which of these is an 'I SAW A WABUB' magic word?", options: ["Although", "But", "So"], correct: 0 },
+                    { q: "What does the prefix 'super-' mean (like superhuman)?", options: ["Self", "Above/Beyond", "Against"], correct: 1 },
+                    { q: "Identify the Preposition: The monster hid behind the door.", options: ["Monster", "Hid", "Behind"], correct: 2 },
+                    { q: "Choose the best time glue: I will keep trying ___ I get it right.", options: ["until", "before", "while"], correct: 0 },
+                    { q: "Which of these is an 'I SAW A WABUB' magic word?", options: ["Since", "And", "Yet"], correct: 0 },
+                    { q: "What does the prefix 'anti-' mean (like antigravity)?", options: ["Against", "Self", "Beyond"], correct: 0 },
+                    { q: "Identify the Preposition: The submarine swam across the ocean.", options: ["Submarine", "Swam", "Across"], correct: 2 },
+                    { q: "Choose the best time glue: The dog barked ___ the doorbell rang.", options: ["as soon as", "until", "before"], correct: 0 },
+                    { q: "Which of these is an 'I SAW A WABUB' magic word?", options: ["When", "Or", "But"], correct: 0 },
+                    { q: "What prefix makes a word mean the opposite? (e.g., ___helpful)", options: ["re-", "un-", "pre-"], correct: 1 },
+                    { q: "Identify the Preposition: The owl is inside the cage.", options: ["Owl", "Inside", "Cage"], correct: 1 },
+                    { q: "Choose the best time glue: I read a book ___ my brother played a game.", options: ["before", "while", "until"], correct: 1 },
+                    { q: "Which of these is an 'I SAW A WABUB' magic word?", options: ["If", "So", "And"], correct: 0 },
+                    { q: "What prefix makes a word mean the opposite? (e.g., ___patient)", options: ["im-", "dis-", "un-"], correct: 0 },
+                    { q: "Identify the Preposition: The spaceship hovered above the city.", options: ["Spaceship", "Hovered", "Above"], correct: 2 },
+                    { q: "Move the glue to the front: 'The machine exploded when I pressed the button.'", options: ["When I pressed the button, the machine exploded.", "The machine, when I pressed the button exploded."], correct: 0 },
+                    { q: "Which of these is an 'I SAW A WABUB' magic word?", options: ["Before", "But", "Or"], correct: 0 },
+                    { q: "What prefix makes a word mean the opposite? (e.g., ___agree)", options: ["un-", "im-", "dis-"], correct: 2 },
+                    { q: "Identify the Preposition: We walked through the dark forest.", options: ["Walked", "Through", "Forest"], correct: 1 }
+                ]
+            },
+            {
+                id: "mechanics",
+                title: "Spells & Punctuation",
+                icon: "📜",
+                theme: "bg-amber-900",
+                border: "border-amber-500",
+                questions: [
+                    { q: "Where does the comma go in a Fronted Adverbial?", options: ["At the end", "Right after the fronted words", "Before the fronted words"], correct: 1 },
+                    { q: "In the TiP ToP rule for paragraphs, what does 'Ti' stand for?", options: ["Time", "Tiny", "Tiger"], correct: 0 },
+                    { q: "Where does the comma go in speech? \"Hello_\" said the boy.", options: ["Inside the speech marks", "Outside the speech marks", "No comma needed"], correct: 0 },
+                    { q: "Which shows the bike belongs to Joe?", options: ["Joes bike", "Joe's bike", "Joes' bike"], correct: 1 },
+                    { q: "Which sentence has a correct list?", options: ["I bought apples bananas, and pears.", "I bought apples, bananas, and pears.", "I bought apples, bananas and, pears."], correct: 1 },
+                    { q: "In the TiP ToP rule for paragraphs, what does 'P' stand for?", options: ["Place", "Play", "Push"], correct: 0 },
+                    { q: "Which sentence uses speech marks correctly?", options: ["\"Stop!\" shouted the guard.", "\"Stop\"! shouted the guard.", "Stop! \"shouted the guard.\""], correct: 0 },
+                    { q: "Which shows the wand belongs to the wizard?", options: ["The wizards wand", "The wizard's wand", "The wizards' wand"], correct: 1 },
+                    { q: "Which sentence uses commas correctly?", options: ["We need flour, eggs, and sugar.", "We need flour, eggs and, sugar.", "We need flour eggs, and sugar."], correct: 0 },
+                    { q: "In the TiP ToP rule for paragraphs, what does 'To' stand for?", options: ["Tomorrow", "Topic", "Toes"], correct: 1 },
+                    { q: "Which sentence uses speech marks correctly?", options: ["\"Where are you going?\" asked Mum.", "\"Where are you going\"? asked Mum.", "Where are you going? \"asked Mum.\""], correct: 0 },
+                    { q: "Which shows the ship belongs to the alien?", options: ["The aliens ship", "The alien's ship", "The aliens' ship"], correct: 1 },
+                    { q: "Which punctuation mark ends an Exclamation?", options: ["Full Stop (.)", "Question Mark (?)", "Exclamation Mark (!)"], correct: 2 },
+                    { q: "In the TiP ToP rule, what is the second 'P'?", options: ["Person (a new person speaks)", "Puppy", "Potato"], correct: 0 },
+                    { q: "Which sentence uses speech marks correctly?", options: ["\"I am tired,\" said the giant.", "\"I am tired\", said the giant.", "I am tired, \"said the giant.\""], correct: 0 },
+                    { q: "Which shows the treasure belongs to the pirate?", options: ["The pirates treasure", "The pirate's treasure", "The pirates' treasure"], correct: 1 },
+                    { q: "Which punctuation mark ends a Question?", options: ["Full Stop (.)", "Question Mark (?)", "Exclamation Mark (!)"], correct: 1 },
+                    { q: "True or False: You ALWAYS put a comma before 'and' in a list.", options: ["True", "False"], correct: 1 },
+                    { q: "Which sentence uses speech marks correctly?", options: ["\"Look out!\" cried the hero.", "\"Look out\"! cried the hero.", "Look out! \"cried the hero.\""], correct: 0 },
+                    { q: "Which shows the bones belong to the dog?", options: ["The dogs bones", "The dog's bones", "The dogs' bones"], correct: 1 },
+                    { q: "Which punctuation mark ends a Statement (a normal fact)?", options: ["Full Stop (.)", "Question Mark (?)", "Exclamation Mark (!)"], correct: 0 },
+                    { q: "Is this correct? 'Suddenly the ghost appeared.'", options: ["Yes", "No, it needs a comma after Suddenly."], correct: 1 },
+                    { q: "What do we call the speech marks (66 and 99)?", options: ["Inverted Commas", "Apostrophes", "Brackets"], correct: 0 },
+                    { q: "Which shows the car belongs to Dad?", options: ["Dads car", "Dad's car", "Dads' car"], correct: 1 },
+                    { q: "Is this correct? 'Later that day, it rained.'", options: ["Yes, the comma is perfect.", "No, remove the comma."], correct: 0 }
+                ]
+            }
+        ];
+
+        function App() {
+            // Auto-saving state!
+            const [gameState, setGameState] = useStickyState('menu', 'grammar_gameState');
+            const [gems, setGems] = useStickyState(0, 'grammar_gems');
+            const [unlockedWords, setUnlockedWords] = useStickyState([], 'grammar_unlockedWords');
+            const [categoryProgress, setCategoryProgress] = useStickyState({}, 'grammar_catProgress'); // { "nouns": 5, "verbs": 12 }
+            
+            // Temporary state (doesn't need saving across refreshes)
+            const [activeCatId, setActiveCatId] = useState(null);
+            const [feedback, setFeedback] = useState(null);
+
+            // Derived values
+            const activeCat = CATEGORIES.find(c => c.id === activeCatId);
+            const currentQIndex = activeCat ? (categoryProgress[activeCat.id] || 0) : 0;
+            const totalQuestionsAnswered = Object.values(categoryProgress).reduce((a, b) => a + b, 0);
+
+            // Cheat code for tutor to reset game
+            const hardReset = () => {
+                if(window.confirm("WARNING: This will delete ALL of Viraj's 2-hour progress! Are you sure?")) {
+                    setGameState('menu');
+                    setGems(0);
+                    setUnlockedWords([]);
+                    setCategoryProgress({});
+                }
+            };
+
+            const startCategory = (catId) => {
+                setActiveCatId(catId);
+                setFeedback(null);
+                setGameState('playing');
+            };
+
+            const handleAnswer = (optIndex) => {
+                if (feedback !== null) return; // Prevent double clicking
+
+                const isCorrect = optIndex === activeCat.questions[currentQIndex].correct;
+                setFeedback(isCorrect ? 'correct' : 'incorrect');
+
+                if (isCorrect) {
+                    const newGems = gems + 1;
+                    setGems(newGems);
+                    
+                    // Update category progress
+                    const newProgress = { ...categoryProgress };
+                    newProgress[activeCat.id] = (newProgress[activeCat.id] || 0) + 1;
+                    setCategoryProgress(newProgress);
+                    
+                    setTimeout(() => {
+                        setFeedback(null);
+                        // Reward System: Every 5 gems = 1 New Epic Word
+                        // If we have 25 gems, and only 4 words unlocked, we should unlock the 5th word (index 4)
+                        const expectedWords = Math.floor(newGems / 5);
+                        if (expectedWords > unlockedWords.length && unlockedWords.length < RARE_WORDS.length) {
+                            setGameState('reward');
+                        } else {
+                            checkCategoryComplete(newProgress[activeCat.id]);
+                        }
+                    }, 1500);
+                } else {
+                    setTimeout(() => {
+                        setFeedback(null);
+                        // On wrong answer, we just move to the next question anyway so they don't get stuck forever
+                        const newProgress = { ...categoryProgress };
+                        newProgress[activeCat.id] = (newProgress[activeCat.id] || 0) + 1;
+                        setCategoryProgress(newProgress);
+                        checkCategoryComplete(newProgress[activeCat.id]);
+                    }, 3000);
+                }
+            };
+
+            const checkCategoryComplete = (currentIndex) => {
+                if (currentIndex >= activeCat.questions.length) {
+                    setGameState('menu');
+                }
+            };
+
+            const unlockWord = () => {
+                const wordToUnlock = RARE_WORDS[unlockedWords.length];
+                setUnlockedWords([...unlockedWords, wordToUnlock]);
+                // Go back to playing if there are more questions in the category, else menu
+                if (categoryProgress[activeCatId] < activeCat.questions.length) {
+                    setGameState('playing');
+                } else {
+                    setGameState('menu');
+                }
+            };
+
+            // --- RENDER MENU ---
+            if (gameState === 'menu') {
+                return (
+                    <div className="flex flex-col items-center justify-center p-8 max-w-6xl mx-auto">
+                        <div className="text-center mb-10 w-full relative">
+                            <button onClick={hardReset} className="absolute top-0 right-0 text-slate-600 hover:text-red-500 text-sm font-bold">Reset Game</button>
+                            <h1 className="text-5xl md:text-7xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-500 to-yellow-500 mb-4 glow-text uppercase tracking-widest">
+                                The Word Forge
+                            </h1>
+                            <p className="text-2xl text-indigo-200 mb-8 font-bold tracking-wide">Epic 2-Hour Marathon Edition</p>
+                            
+                            <div className="flex flex-col md:flex-row justify-center gap-6 items-center bg-indigo-950/80 backdrop-blur-md p-6 rounded-3xl border-2 border-indigo-500/30 shadow-2xl">
+                                <div className="text-3xl font-black text-cyan-400 drop-shadow-md">
+                                    💎 Gems: {gems}
+                                </div>
+                                <div className="hidden md:block h-12 w-1 bg-indigo-500/50 rounded-full"></div>
+                                <div className="text-xl font-bold text-slate-300">
+                                    Total Spells Cast: <span className="text-green-400">{totalQuestionsAnswered}</span> / 125
+                                </div>
+                                <div className="hidden md:block h-12 w-1 bg-indigo-500/50 rounded-full"></div>
+                                <button 
+                                    onClick={() => setGameState('dictionary')}
+                                    className="bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-[0_0_20px_rgba(147,51,234,0.6)] flex items-center gap-3 text-xl hover:scale-105"
+                                >
+                                    <span className="text-2xl">📖</span> Open Spellbook ({unlockedWords.length}/{RARE_WORDS.length})
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 w-full">
+                            {CATEGORIES.map((cat) => {
+                                const progress = categoryProgress[cat.id] || 0;
+                                const isComplete = progress >= cat.questions.length;
+                                const percent = (progress / cat.questions.length) * 100;
+
+                                return (
+                                    <button 
+                                        key={cat.id}
+                                        onClick={() => !isComplete && startCategory(cat.id)}
+                                        disabled={isComplete}
+                                        className={`${cat.theme} p-8 rounded-3xl border-4 ${cat.border} transition-all transform ${isComplete ? 'opacity-50 grayscale cursor-not-allowed' : 'hover:-translate-y-2 hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)]'} text-left flex flex-col sm:flex-row items-center gap-6 shadow-xl relative overflow-hidden`}
+                                    >
+                                        <div className="text-7xl bg-black/30 p-5 rounded-3xl shadow-inner z-10">{cat.icon}</div>
+                                        <div className="z-10 w-full text-center sm:text-left">
+                                            <h2 className="text-3xl font-black text-white mb-2 tracking-wide">{cat.title}</h2>
+                                            <p className="text-white/80 font-semibold mb-4">Master these grammar spells.</p>
+                                            <div className="w-full bg-black/40 rounded-full h-4 border border-white/20">
+                                                <div className="bg-gradient-to-r from-green-400 to-emerald-500 h-full rounded-full transition-all duration-1000" style={{ width: `${percent}%` }}></div>
+                                            </div>
+                                            <p className="text-right text-sm font-bold text-white/60 mt-1">{progress} / {cat.questions.length}</p>
+                                        </div>
+                                        {isComplete && <div className="absolute inset-0 flex items-center justify-center bg-black/50 z-20"><span className="text-6xl font-black text-yellow-400 rotate-12 drop-shadow-lg">MASTERED!</span></div>}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                );
+            }
+
+            // --- RENDER PLAYING ---
+            if (gameState === 'playing') {
+                const currentQ = activeCat.questions[currentQIndex];
+                
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-8">
+                        <div className="w-full max-w-4xl flex flex-col sm:flex-row justify-between items-center mb-8 gap-4 bg-slate-900/80 p-4 rounded-2xl border border-white/10">
+                            <button onClick={() => setGameState('menu')} className="text-indigo-300 hover:text-white font-bold bg-white/5 px-4 py-2 rounded-lg transition-colors">← Flee to Menu</button>
+                            <div className="text-xl font-bold text-slate-300 flex items-center gap-4">
+                                <span>{activeCat.icon} {activeCat.title}</span>
+                                <span className="bg-black/50 px-3 py-1 rounded-full">Q {currentQIndex + 1} / {activeCat.questions.length}</span>
+                            </div>
+                            <div className="text-2xl font-black text-cyan-400 bg-cyan-900/50 px-6 py-2 rounded-full border border-cyan-500/50 drop-shadow-md">
+                                💎 {gems}
+                            </div>
+                        </div>
+
+                        <div className="bg-slate-800/90 backdrop-blur-xl p-8 sm:p-12 rounded-[2.5rem] border-4 border-indigo-500/40 shadow-[0_0_50px_rgba(0,0,0,0.5)] w-full max-w-4xl text-center relative overflow-hidden min-h-[400px] flex flex-col justify-center">
+                            
+                            {!feedback ? (
+                                <div className="animate-[reveal_0.4s_cubic-bezier(0.175,0.885,0.32,1.275)]">
+                                    <h2 className="text-3xl sm:text-5xl font-extrabold text-white mb-12 leading-tight drop-shadow-md">{currentQ.q}</h2>
+                                    <div className="flex flex-col gap-5">
+                                        {currentQ.options.map((opt, i) => (
+                                            <button 
+                                                key={i}
+                                                onClick={() => handleAnswer(i)}
+                                                className="bg-indigo-900/60 hover:bg-indigo-600 border-2 border-indigo-400/50 text-white text-xl sm:text-3xl font-bold py-6 px-8 rounded-2xl transition-all hover:scale-[1.02] shadow-lg hover:shadow-indigo-500/50"
+                                            >
+                                                {opt}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="py-12 animate-[reveal_0.4s_cubic-bezier(0.175,0.885,0.32,1.275)]">
+                                    {feedback === 'correct' ? (
+                                        <>
+                                            <div className="text-9xl mb-8 drop-shadow-2xl">💎</div>
+                                            <h2 className="text-5xl font-black text-cyan-400 glow-text mb-4 uppercase tracking-widest">Excellent Magic!</h2>
+                                            <p className="text-2xl text-indigo-200 font-bold bg-black/20 inline-block px-6 py-2 rounded-full">+1 Gem added to the forge.</p>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <div className="text-9xl mb-8 grayscale opacity-50 drop-shadow-lg">💨</div>
+                                            <h2 className="text-5xl font-black text-red-500 mb-6 uppercase tracking-widest drop-shadow-md">Spell Fizzled!</h2>
+                                            <p className="text-2xl text-slate-200 bg-red-900/40 border-2 border-red-500/50 p-6 rounded-2xl inline-block shadow-inner">
+                                                The correct answer was:<br/><strong className="text-white text-4xl block mt-4">{currentQ.options[currentQ.correct]}</strong>
+                                            </p>
+                                        </>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                );
+            }
+
+            // --- RENDER REWARD CHEST ---
+            if (gameState === 'reward') {
+                const nextWord = RARE_WORDS[unlockedWords.length];
+                
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-black/80 backdrop-blur-md">
+                        <div className="text-center magic-reveal w-full max-w-3xl">
+                            <h1 className="text-4xl sm:text-6xl font-black text-yellow-400 mb-12 glow-text uppercase tracking-widest">You Forged a New Word!</h1>
+                            
+                            <div className="bg-gradient-to-br from-purple-900 via-indigo-900 to-slate-900 p-8 sm:p-12 rounded-[3rem] border-8 border-yellow-400 shadow-[0_0_80px_rgba(250,204,21,0.6)] w-full mx-auto relative">
+                                <div className="absolute -top-16 left-1/2 -translate-x-1/2 text-8xl sm:text-9xl bg-slate-900 rounded-full p-4 border-8 border-yellow-400 chest-bounce shadow-[0_0_30px_rgba(250,204,21,0.5)] z-10">
+                                    {nextWord.icon}
+                                </div>
+                                
+                                <h2 className="text-5xl sm:text-7xl font-black text-white mt-12 mb-6 tracking-widest uppercase drop-shadow-lg">{nextWord.word}</h2>
+                                <p className="text-2xl sm:text-3xl text-yellow-200 font-extrabold mb-10 bg-black/40 py-4 px-8 rounded-2xl inline-block border border-yellow-500/30">
+                                    {nextWord.meaning}
+                                </p>
+                                
+                                <div className="text-left bg-black/50 p-8 rounded-3xl border-l-8 border-purple-500 mb-10 shadow-inner">
+                                    <p className="text-purple-300 font-black uppercase text-lg mb-3 tracking-widest">Example Spell:</p>
+                                    <p className="text-2xl sm:text-3xl text-white italic leading-relaxed">"{nextWord.example}"</p>
+                                </div>
+
+                                <button 
+                                    onClick={unlockWord}
+                                    className="w-full bg-gradient-to-r from-yellow-500 to-yellow-400 hover:from-yellow-400 hover:to-yellow-300 text-yellow-900 font-black text-3xl py-6 rounded-2xl transition-all shadow-[0_10px_20px_rgba(0,0,0,0.4)] hover:scale-[1.02]"
+                                >
+                                    Add to Spellbook & Continue
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // --- RENDER DICTIONARY (SPELLBOOK) ---
+            if (gameState === 'dictionary') {
+                return (
+                    <div className="min-h-screen p-4 sm:p-8 max-w-7xl mx-auto">
+                        <div className="flex flex-col sm:flex-row justify-between items-center mb-12 border-b-4 border-indigo-500/30 pb-8 gap-6">
+                            <div className="text-center sm:text-left">
+                                <h1 className="text-5xl sm:text-7xl font-black text-purple-400 glow-text uppercase tracking-widest">Viraj's Spellbook</h1>
+                                <p className="text-2xl text-indigo-200 mt-4 font-bold bg-indigo-900/50 inline-block px-6 py-2 rounded-full border border-indigo-500/30">
+                                    Epic Words Unlocked: <span className="text-white">{unlockedWords.length}</span> / {RARE_WORDS.length}
+                                </p>
+                            </div>
+                            <button 
+                                onClick={() => setGameState('menu')}
+                                className="bg-slate-700 hover:bg-slate-600 text-white font-black text-xl py-4 px-10 rounded-full transition-all shadow-lg border-2 border-slate-500 w-full sm:w-auto"
+                            >
+                                Back to Forge
+                            </button>
+                        </div>
+
+                        {unlockedWords.length === 0 ? (
+                            <div className="text-center py-32 bg-slate-800/40 rounded-[3rem] border-4 border-dashed border-slate-600 backdrop-blur-sm">
+                                <div className="text-8xl mb-6 opacity-40">📖</div>
+                                <h2 className="text-4xl text-slate-400 font-black mb-4">Your spellbook is empty.</h2>
+                                <p className="text-2xl text-slate-500 font-bold max-w-xl mx-auto">Earn 5 gems in the forge to unlock your first epic vocabulary word!</p>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                {unlockedWords.map((wordObj, i) => (
+                                    <div key={i} className="bg-slate-800/80 backdrop-blur-sm rounded-[2.5rem] border-4 border-purple-500/40 p-8 shadow-2xl relative overflow-hidden group hover:border-purple-400 transition-colors hover:-translate-y-2 transform duration-300">
+                                        <div className="absolute -right-8 -top-8 text-[10rem] opacity-5 group-hover:scale-110 transition-transform duration-500 group-hover:rotate-12">{wordObj.icon}</div>
+                                        <div className="text-6xl mb-6 relative z-10 drop-shadow-md">{wordObj.icon}</div>
+                                        <h3 className="text-4xl font-black text-white mb-3 relative z-10 capitalize tracking-wide drop-shadow-md">{wordObj.word}</h3>
+                                        <p className="text-purple-300 font-bold text-xl mb-6 relative z-10 leading-snug">{wordObj.meaning}</p>
+                                        <div className="bg-black/40 p-5 rounded-2xl relative z-10 border border-white/10 shadow-inner">
+                                            <p className="text-slate-300 italic text-lg leading-relaxed">"{wordObj.example}"</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                );
+            }
+
+            return null;
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
